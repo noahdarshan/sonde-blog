@@ -1,0 +1,77 @@
+---
+title: "Darshan Sonde"
+subtitle: "Innovation Architect"
+toc: false
+code-tools: false
+---
+
+Technology leader currently based in Bangalore with ~20 years of experience across iOS development, machine learning, and full-stack engineering.
+
+Currently CEO at **Sonde Solutions**, focused on remote team building, BOT project management, and technology strategy. Previously CTO at **Insureka** (Indonesian insurtech) where I built D2C and B2B2C insurance platforms, and before that led the **Innovation Lab at Y Media Labs** where I partnered with Google on TensorFlow Lite.
+
+My career has gone from deep Objective-C/Swift work through ML engineering (CoreML, TensorFlow Lite, computer vision) to Python/Django backends and cloud infrastructure (Kubernetes, GKE). These days I'm deep into LLM agent systems, MCP frameworks, and AI-assisted development tooling.
+
+Programming polyglot — Go, C++, C, Perl, Python, Objective-C, Swift, JavaScript, HTML/CSS. Comfortable across the full stack from bare metal to cloud: Docker, Kubernetes, GCP, AWS. I've shipped production systems in most of these.
+
+Beyond engineering, I know the business side of building products — ads, analytics, growth, fundraising, and everything it takes to get a startup from zero to Series.
+
+I've always been drawn to startups — wearing multiple hats, going deep into product engagement, and learning to see what others miss about what makes a product work. Quality is paramount, but listening to the right quality signals took decades to learn. That instinct is what makes companies last.
+
+I write here about the infrastructure and architecture behind production LLM agent systems — the unglamorous but critical parts that make agents actually work.
+
+### Elsewhere
+
+- [GitHub](https://github.com/darcwader)
+- [LinkedIn](https://www.linkedin.com/in/darshansonde/)
+- [X / Twitter](https://x.com/darshansonde)
+- [Medium](https://medium.com/@darshansonde)
+
+### Places I've lived
+
+- Bangalore, India (home)
+- Tampere, Finland
+- Hong Kong
+- Jakarta, Indonesia
+- Vienna, Austria
+- Chicago, USA
+- San Francisco, USA
+
+```{ojs}
+//| echo: false
+L = require("leaflet@1.9.4/dist/leaflet.js")
+html`<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">`
+
+places = [
+  {name: "Bangalore, India", lat: 12.9716, lng: 77.5946, home: true},
+  {name: "Tampere, Finland", lat: 61.4978, lng: 23.7610},
+  {name: "Hong Kong", lat: 22.3193, lng: 114.1694},
+  {name: "Jakarta, Indonesia", lat: -6.2088, lng: 106.8456},
+  {name: "Vienna, Austria", lat: 48.2082, lng: 16.3738},
+  {name: "Chicago, USA", lat: 41.8781, lng: -87.6298},
+  {name: "San Francisco, USA", lat: 37.7749, lng: -122.4194},
+]
+
+{
+  const div = html`<div style="height: 400px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);"></div>`
+
+  yield div
+
+  const map = L.map(div).setView([25, 40], 2)
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap contributors",
+    maxZoom: 18
+  }).addTo(map)
+
+  for (const p of places) {
+    const marker = L.circleMarker([p.lat, p.lng], {
+      radius: p.home ? 8 : 6,
+      fillColor: p.home ? "#e74c3c" : "#3498db",
+      color: "#fff",
+      weight: 2,
+      fillOpacity: 0.9
+    }).addTo(map)
+    marker.bindPopup(`<b>${p.name}</b>${p.home ? "<br>🏠 Home" : ""}`)
+  }
+}
+```

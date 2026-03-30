@@ -1,0 +1,20 @@
+# Quarto build output
+_site/
+.quarto/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+__pycache__/
+
+/.quarto/
+**/*.quarto_ipynb

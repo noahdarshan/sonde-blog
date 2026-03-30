@@ -1,0 +1,31 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "sonde.in"
+  description: "LLM Agent Infrastructure & Architecture"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Blog
+      - href: about.qmd
+        text: About
+    right:
+      - icon: github
+        href: https://github.com/darcwader
+      - icon: linkedin
+        href: https://www.linkedin.com/in/darshansonde/
+      - icon: twitter-x
+        href: https://x.com/darshansonde
+  page-footer:
+    center: "© 2026 Darshan Sonde"
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    code-fold: true
+    code-tools: true
+    highlight-style: github

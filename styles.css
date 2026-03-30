@@ -1,0 +1,23 @@
+/* Clean reading-focused styles */
+body {
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+
+.quarto-title {
+  margin-bottom: 1.5rem;
+}
+
+article img,
+article video {
+  border-radius: 8px;
+  margin: 1.5rem 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.figure-caption {
+  font-size: 0.9rem;
+  color: #666;
+  text-align: center;
+  margin-top: 0.5rem;
+}
