@@ -1,6 +1,9 @@
 project:
   type: website
   output-dir: _site
+  render:
+    - "**/*.qmd"
+    - "**/*.ipynb"
 
 website:
   title: "sonde.in"
@@ -26,6 +29,6 @@ format:
     theme: cosmo
     css: styles.css
     toc: true
-    code-fold: true
+    code-fold: show
     code-tools: true
     highlight-style: github

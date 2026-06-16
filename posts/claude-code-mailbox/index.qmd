@@ -1,0 +1,195 @@
+---
+title: "Claude Code Mailbox"
+description: "Notes on Claude Code and the mailbox pattern."
+author: "Darshan Sonde"
+date: "2026-03-31"
+categories: [claude-code, agents]
+code-fold: show
+---
+# Teammate mailbox (file-based agent coordination)
+
+**Concept:** a **per-agent inbox** as a **JSON file on disk**. Separate processes (terminals, spawned agents) append messages for a named recipient; the recipient reads **unread** entries and later marks them read. No shared memory—only a shared directory and file locking.
+
+**Layout:** one array per inbox:
+
+```text
+{base}/teams/{team}/inboxes/{agent}.json
+```
+
+Use **safe** team and agent path segments in real systems (no `..`, restricted charset).
+
+**Concurrency:** always **lock**, **read** the full array, **mutate**, **write** back. Multiple writers to the **same** inbox must not interleave.
+
+**Message shape** (aligned with the idea used in production-style teammate mail):
+
+- `from` (string), `text` (string), `timestamp` (ISO string), `read` (boolean)
+- Optional extras: `color`, `summary`, or typed payloads for structured protocols
+
+**Operations:**
+
+- **Send to peer:** lock **peer’s** inbox → parse JSON array → append `{ ..., read: false }` → write → unlock.
+- **Receive:** lock **own** inbox → parse → take messages with `read: false` → set `read: true` on those → write → unlock (or mark-by-index after you have consumed them elsewhere).
+
+---
+
+## Stripped-down demo: two agents
+
+**Goal:** two processes, two inbox files, lock + JSON array, round-trip messages.
+
+### Directory layout
+
+```text
+demo-mailbox/
+  team-alpha/
+    inboxes/
+      agent-a.json
+      agent-b.json
+```
+
+A separate `*.lock` file next to each inbox is common in some implementations; the Python example below locks the **inbox file** itself with `fcntl` instead (see comparison below).
+
+### Rules
+
+1. Only one process may hold the lock on a given inbox while doing read–modify–write.
+2. After delivering a message to application logic, mark it `read: true` under the same lock so it is not processed twice.
+3. Poll or watch the filesystem if you need event-ish behavior; the mailbox itself is just files.
+
+---
+
+## How this compares to Claude Code’s teammate mailbox
+
+| Aspect | Claude Code behavior | This Python demo |
+|--------|----------------------|------------------|
+| Path | `{teamsDir}/teams/{team}/inboxes/{agent}.json` | Same shape under your chosen `base` |
+| Storage | Single JSON array of messages | Same |
+| New message | Append with `read: false` | Same |
+| Field names | `from`, `text`, `timestamp`, `read` | Same (`timestamp`, not `ts`) |
+| Lock | External **lockfile** on the inbox path (`inbox.json` + `inbox.json.lock`), retries/backoff | **Advisory lock on the inbox file** (`fcntl.flock`); blocks until available |
+| Create empty inbox | Create `[]` with exclusive create (`wx`) if missing | `touch` + open `r+` (equivalent once file exists) |
+| Mark read | Often by index or batch after UI/attachment delivery | Drains all unread in one locked `recv` |
+
+**Summary:** The **data model and RMW pattern** match Claude Code’s teammate mailbox. The main **implementation difference** is **lock style**: production uses a **dedicated lock file** + retry policy; the demo uses a **POSIX advisory lock on the data file**. For a single machine and cooperative processes, both serialize writers; for cross-platform or NFS quirks, a separate lock file with retries is the more conservative choice.
+
+---
+
+## Crashes, errors on lock, “stray” locks
+
+### Claude Code (teammate mailbox + `proper-lockfile`)
+
+- **Contention / transient errors:** acquire uses **`proper-lockfile`** with **retries and exponential backoff** (several attempts, short delays). A busy inbox waits rather than failing on the first miss.
+- **Normal errors after lock:** `writeToMailbox` / mark-read helpers use **`try` / `catch` / `finally`**. If reading or writing the JSON fails, the error is logged and **`release()`** still runs in **`finally`** when a lock handle was obtained—so a failed write does not leave the lock held by that success path.
+- **Never acquired lock:** if `lock()` throws before returning `release`, there is nothing to release; no double-unlock.
+- **Process crash / kill while holding the lock:** the library’s lock is a **separate `*.lock` file** with **periodic mtime updates** and a **stale** threshold (defaults come from `proper-lockfile`, on the order of seconds). If the owning process dies and stops refreshing, another process can treat the lock as **stale** and take over. This is how “stray” lockfiles are recovered—they are not meant to be deleted by hand unless you understand the risk of two writers.
+- **Corrupt or partial JSON:** a crash **`kill -9` mid-`writeFile`** can still truncate or half-write the inbox JSON; locking does not make disk writes atomic. Recovery is operational (backup, repair, delete bad file) rather than something the mailbox layer fully automates.
+
+### Python `fcntl` demo above
+
+- **Stray advisory lock:** on typical Unix systems, **`flock` is tied to the process’s open file description**. If the process **exits** (clean or crashed), the kernel **releases** the lock. You do not get a permanent “stuck” flock on the inode the way a forgotten lock *file* can confuse humans.
+- **Errors inside `_with_lock`:** if `json.loads` throws before rewrite, the `with open` block exits, the file object **closes**, and the lock is released—good. If `write` fails partway through after **`truncate`**, the inbox may be **empty or corrupt**; same fundamental risk as any in-place rewrite.
+- **Hardening (optional):** write to a **temp file in the same directory** and **`os.replace`** onto the inbox while holding the lock, so readers either see the old file or the new one, not a half-written state.
+
+---
+
+## Minimal Python example (stdlib, Unix/macOS)
+
+`fcntl.flock` advisory lock on the **inbox file**. Windows needs a different locking approach.
+
+```python
+#!/usr/bin/env python3
+"""Tiny mailbox: python mailbox_py.py <base_dir> send <me> <peer> <text>
+                  python mailbox_py.py <base_dir> recv <me>"""
+from __future__ import annotations
+
+import fcntl
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+TEAM = "team-alpha"
+
+
+def inbox_file(base: str, agent: str) -> Path:
+    p = Path(base) / TEAM / "inboxes" / f"{agent}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _with_lock(path: Path, mutate):
+    path.touch(exist_ok=True)
+    with open(path, "r+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        raw = f.read().strip() or "[]"
+        msgs = json.loads(raw)
+        out = mutate(msgs)
+        f.seek(0)
+        f.truncate()
+        f.write(json.dumps(out, indent=2))
+        f.flush()
+        fcntl.flock(f, fcntl.LOCK_UN)
+
+
+def send(base: str, me: str, peer: str, text: str) -> None:
+    def mut(msgs):
+        msgs.append(
+            {
+                "from": me,
+                "text": text,
+                "read": False,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        return msgs
+
+    _with_lock(inbox_file(base, peer), mut)
+
+
+def recv(base: str, me: str) -> list[dict]:
+    p = inbox_file(base, me)
+    if not p.exists():
+        return []
+    unread: list[dict] = []
+
+    def mut(msgs):
+        for m in msgs:
+            if not m.get("read"):
+                unread.append(dict(m))
+                m["read"] = True
+        return msgs
+
+    _with_lock(p, mut)
+    return unread
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(1)
+    base = sys.argv[1]
+    cmd = sys.argv[2]
+    if cmd == "send" and len(sys.argv) == 6:
+        _, _, _, me, peer, text = sys.argv
+        send(base, me, peer, text)
+    elif cmd == "recv" and len(sys.argv) == 4:
+        _, _, _, me = sys.argv
+        for m in recv(base, me):
+            print(m)
+    else:
+        print(__doc__)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**Try it** (same `base_dir`, e.g. `./demo-mailbox`):
+
+```bash
+python mailbox_py.py ./demo-mailbox recv agent-b
+python mailbox_py.py ./demo-mailbox send agent-a agent-b "ping"
+python mailbox_py.py ./demo-mailbox recv agent-b
+python mailbox_py.py ./demo-mailbox send agent-b agent-a "ack"
+python mailbox_py.py ./demo-mailbox recv agent-a
+```

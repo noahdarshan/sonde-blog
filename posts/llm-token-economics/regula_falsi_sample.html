@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regula Falsi Method - Root of Equations</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --border: #e5e7eb;
+      --success: #065f46;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: white;
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 0.75rem;
+      font-size: 2.2rem;
+    }
+
+    header p {
+      margin: 0 auto;
+      max-width: 800px;
+      font-size: 1.05rem;
+      opacity: 0.95;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 2rem auto;
+      padding: 0 1rem 2rem;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+    }
+
+    h2 {
+      color: var(--accent);
+      margin-top: 0;
+    }
+
+    .formula {
+      background: #f9fafb;
+      border-left: 4px solid var(--accent);
+      padding: 1rem;
+      margin: 1rem 0;
+      font-family: "Courier New", monospace;
+      overflow-x: auto;
+    }
+
+    .steps ol {
+      padding-left: 1.25rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.75rem;
+      text-align: center;
+    }
+
+    th {
+      background: var(--accent-light);
+      color: #1e3a8a;
+    }
+
+    .highlight {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: var(--success);
+      padding: 1rem;
+      border-radius: 10px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      padding: 1rem;
+      font-size: 0.95rem;
+    }
+
+    code {
+      background: #f3f4f6;
+      padding: 0.1rem 0.3rem;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Regula Falsi Method</h1>
+    <p>
+      A numerical technique used to find the root of a nonlinear equation by repeatedly
+      drawing a secant line between two points that bracket the root.
+    </p>
+  </header>
+
+  <main>
+    <section>
+      <h2>What is the Regula Falsi Method?</h2>
+      <p>
+        The <strong>Regula Falsi method</strong>, also called the <strong>False Position method</strong>,
+        is a bracketing method for solving equations of the form <code>f(x) = 0</code>.
+        It begins with two initial values <code>a</code> and <code>b</code> such that
+        <code>f(a)</code> and <code>f(b)</code> have opposite signs. This ensures that a root lies
+        between them according to the Intermediate Value Theorem.
+      </p>
+    </section>
+
+    <section>
+      <h2>Formula</h2>
+      <p>The next approximation of the root is computed using:</p>
+      <div class="formula">
+        x = (a f(b) - b f(a)) / (f(b) - f(a))
+      </div>
+      <p>
+        After computing <code>x</code>, the interval is updated depending on the sign of
+        <code>f(x)</code>:
+      </p>
+      <ul>
+        <li>If <code>f(a) · f(x) &lt; 0</code>, then the root lies in <code>[a, x]</code>.</li>
+        <li>If <code>f(x) · f(b) &lt; 0</code>, then the root lies in <code>[x, b]</code>.</li>
+      </ul>
+    </section>
+
+    <section class="steps">
+      <h2>Algorithm Steps</h2>
+      <ol>
+        <li>Choose initial guesses <code>a</code> and <code>b</code> such that <code>f(a)f(b) &lt; 0</code>.</li>
+        <li>Compute the false position point using the Regula Falsi formula.</li>
+        <li>Evaluate <code>f(x)</code>.</li>
+        <li>Replace either <code>a</code> or <code>b</code> with <code>x</code> depending on the sign change.</li>
+        <li>Repeat the process until the desired accuracy is achieved.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Worked Example</h2>
+      <p>Find a root of the equation:</p>
+      <div class="formula">f(x) = x² - 4 = 0</div>
+      <p>
+        The exact roots are <code>x = 2</code> and <code>x = -2</code>. Let us approximate the positive root.
+        Choose <code>a = 1</code> and <code>b = 3</code>.
+      </p>
+      <ul>
+        <li><code>f(1) = -3</code></li>
+        <li><code>f(3) = 5</code></li>
+      </ul>
+      <p>Since the signs are opposite, a root lies between 1 and 3.</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Iteration</th>
+            <th>a</th>
+            <th>b</th>
+            <th>x</th>
+            <th>f(x)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>1.0000</td>
+            <td>3.0000</td>
+            <td>1.7500</td>
+            <td>-0.9375</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>1.7500</td>
+            <td>3.0000</td>
+            <td>1.9474</td>
+            <td>-0.2078</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>1.9474</td>
+            <td>3.0000</td>
+            <td>1.9894</td>
+            <td>-0.0423</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>1.9894</td>
+            <td>3.0000</td>
+            <td>1.9979</td>
+            <td>-0.0085</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="highlight">
+        The approximated root converges to <strong>x ≈ 2</strong>.
+      </div>
+    </section>
+
+    <section>
+      <h2>Advantages</h2>
+      <ul>
+        <li>Simple and easy to implement.</li>
+        <li>Guaranteed convergence if the initial interval brackets a root.</li>
+        <li>Usually faster than the bisection method in many cases.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Limitations</h2>
+      <ul>
+        <li>Convergence can be slow if one endpoint remains fixed for many iterations.</li>
+        <li>Requires an initial interval where the function changes sign.</li>
+        <li>Not always as fast as Newton-Raphson when derivatives are available.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    Sample HTML page on the Regula Falsi Method for finding roots of equations.
+  </footer>
+</body>
+</html>

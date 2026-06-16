@@ -12,9 +12,12 @@ Thumbs.db
 *.swp
 *.swo
 
+# Python / uv
+.venv/
+__pycache__/
+
 # Jupyter
 .ipynb_checkpoints/
-__pycache__/
 
 /.quarto/
 **/*.quarto_ipynb
